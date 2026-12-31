@@ -1,0 +1,23 @@
+README.md
+  s_f8af20ef9c16c2::t_15ec6a02a21df1 162
+src/environment.rs
+  s_f8af20ef9c16c2::t_ce782977fe67f9 461
+tests/env_sections_test.rs
+  s_f8af20ef9c16c2::t_8c304496a4f005 20,24,31,163-164,166-169,240-242
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "846f714bb4f7be9b31799e4814a97cd1818f841c",
+  "prompts": {},
+  "sessions": {
+    "s_f8af20ef9c16c2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cdbb-9e57-7142-94e7-9e365f080a39",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "vasanth <itsparser@gmail.com>"
+    }
+  }
+}
