@@ -160,6 +160,47 @@ fn an_optional_file_that_cannot_be_read_is_an_error() {
 }
 
 #[test]
+fn a_mapping_keeps_other_prefixed_variables_nested() {
+    std::env::set_var("MIXED_DATABASE_POOL_SIZE", "5");
+    std::env::set_var("MIXED_DATABASE_URL", "original");
+    let env = sections("MIXED")
+        .with_field_mapping("api_key", "MIXED_SECRET_TOKEN")
+        .override_with("MIXED_SECRET_TOKEN", "007")
+        .override_with("MIXED_DATABASE_URL", "override");
+    assert_eq!(
+        env.collect().unwrap(),
+        json!({"api_key": "007", "database": {"pool_size": "5", "url": "override"}})
+    );
+}
+
+#[test]
+fn an_explicit_mapping_wins_over_the_inferred_field() {
+    std::env::set_var("PRIORITY_DATABASE_URL", "inferred");
+    let env = Environment::new()
+        .with_prefix("PRIORITY")
+        .ignore_empty(true)
+        .with_field_mapping("database_url", "PRIORITY_TEST_CUSTOM_CONNECTION")
+        .override_with("PRIORITY_TEST_CUSTOM_CONNECTION", "explicit");
+    assert_eq!(env.collect().unwrap(), json!({"database_url": "explicit"}));
+
+    let empty = env.override_with("PRIORITY_TEST_CUSTOM_CONNECTION", "");
+    assert_eq!(
+        empty.collect().unwrap(),
+        json!({"database_url": "inferred"})
+    );
+}
+
+#[test]
+fn a_mapping_without_a_prefix_collects_only_explicit_fields() {
+    let env = Environment::new()
+        .nested(true)
+        .with_field_mapping("db_host", "EXPLICIT_HOST")
+        .override_with("EXPLICIT_HOST", "localhost")
+        .override_with("UNRELATED_KEY", "ignored");
+    assert_eq!(env.collect().unwrap(), json!({"db_host": "localhost"}));
+}
+
+#[test]
 fn a_mapped_variable_follows_the_same_options() {
     let env = sections("MAPPED")
         .with_field_mapping("password", "MAPPED_SECRET")
@@ -205,6 +246,7 @@ fn a_number_can_be_read_from_text() {
 fn a_struct_with_nested_fields_does_not_show_a_password_either() {
     #[derive(Debug, Default, serde::Deserialize, gonfig::Gonfig)]
     #[serde(default)]
+    #[gonfig(env_prefix = "LEAK_INNER_TEST")]
     struct Inner {
         #[gonfig(default = "a")]
         host: String,

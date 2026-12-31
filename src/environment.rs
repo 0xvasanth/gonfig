@@ -283,16 +283,20 @@ impl Environment {
     /// Whether the variable belongs to this source, by its prefix or by a mapping. Without a prefix, nothing says which
     /// variables of the machine are meant, so one that is not valid Unicode is skipped.
     fn reads(&self, key: &str) -> bool {
-        let has_prefix = |prefix: &Prefix| {
-            if self.case_sensitive {
-                key.starts_with(prefix.as_str())
-            } else {
-                key.to_uppercase()
-                    .starts_with(&prefix.as_str().to_uppercase())
-            }
+        self.prefixed_key(key).is_some() || self.field_mappings.values().any(|mapped| mapped == key)
+    }
+
+    fn prefixed_key(&self, key: &str) -> Option<String> {
+        let prefix = self.prefix.as_ref()?.as_str();
+        let (key, prefix) = if self.case_sensitive {
+            (key.to_owned(), prefix.to_owned())
+        } else {
+            (key.to_uppercase(), prefix.to_uppercase())
         };
-        self.prefix.as_ref().is_some_and(has_prefix)
-            || self.field_mappings.values().any(|mapped| mapped == key)
+        let field = key
+            .strip_prefix(&prefix)?
+            .trim_start_matches(&self.separator);
+        Some(self.normalize_key(field))
     }
 
     /// The value as this source returns it, or `None` if it counts as missing.
@@ -449,58 +453,25 @@ impl Environment {
     }
 
     pub fn collect_with_flat_keys(&self) -> Result<Value> {
+        self.collect_variables(&HashMap::new())
+    }
+
+    fn collect_variables(&self, mappings: &HashMap<String, String>) -> Result<Value> {
+        let variables = self.variables()?;
         let mut flat_map = HashMap::new();
-
-        // First collect from environment variables
-        for (key, value) in self.variables()? {
-            if let Some(prefix) = &self.prefix {
-                let prefix_str = if self.case_sensitive {
-                    prefix.as_str().to_string()
-                } else {
-                    prefix.as_str().to_uppercase()
-                };
-
-                let key_check = if self.case_sensitive {
-                    key.clone()
-                } else {
-                    key.to_uppercase()
-                };
-
-                if key_check.starts_with(&prefix_str) {
-                    let trimmed = key_check[prefix_str.len()..].trim_start_matches(&self.separator);
-                    let key_for_map = self.normalize_key(trimmed);
-                    flat_map.extend(self.read_value(&value).map(|value| (key_for_map, value)));
-                }
-            } else {
-                let value = self.read_value(&value);
-                flat_map.extend(value.map(|value| (key.to_lowercase(), value)));
+        // Overrides come last so they replace the corresponding process variable.
+        for (key, value) in variables.iter().map(|(k, v)| (k, v)).chain(&self.overrides) {
+            if mappings.values().any(|mapped| mapped == key) {
+                continue;
             }
-        }
-
-        // Then apply overrides (overrides take precedence)
-        for (override_key, override_value) in &self.overrides {
-            if let Some(prefix) = &self.prefix {
-                let prefix_str = if self.case_sensitive {
-                    prefix.as_str().to_string()
-                } else {
-                    prefix.as_str().to_uppercase()
-                };
-
-                let key_check = if self.case_sensitive {
-                    override_key.clone()
-                } else {
-                    override_key.to_uppercase()
-                };
-
-                if key_check.starts_with(&prefix_str) {
-                    let trimmed = key_check[prefix_str.len()..].trim_start_matches(&self.separator);
-                    let key_for_map = self.normalize_key(trimmed);
-                    let value = self.read_value(override_value);
-                    flat_map.extend(value.map(|value| (key_for_map, value)));
-                }
-            } else {
-                let value = self.read_value(override_value);
-                flat_map.extend(value.map(|value| (override_key.to_lowercase(), value)));
+            let field = match &self.prefix {
+                Some(_) => self.prefixed_key(key),
+                None if mappings.is_empty() => Some(key.to_lowercase()),
+                None => continue,
+            };
+            let Some(field) = field else { continue };
+            if let Some(value) = self.read_value(value) {
+                flat_map.insert(field, value);
             }
         }
 
@@ -528,6 +499,12 @@ impl Environment {
             }
         }
 
+        // Explicit names are literal and take precedence over inferred fields.
+        for (field, key) in mappings {
+            if let Some(value) = self.lookup(key) {
+                result.insert(field.clone(), value);
+            }
+        }
         Ok(Value::Object(result))
     }
 }
@@ -538,51 +515,7 @@ impl ConfigSource for Environment {
     }
 
     fn collect(&self) -> Result<Value> {
-        if !self.field_mappings.is_empty() {
-            // Use field mappings when available
-            let variables = self.variables()?;
-            let mut result = Map::new();
-
-            // First collect using field mappings
-            for (field_name, env_key) in &self.field_mappings {
-                // Check overrides first, then environment
-                if let Some(value) = self.lookup(env_key) {
-                    result.insert(field_name.clone(), value);
-                }
-            }
-
-            // Then collect any prefixed variables not in mappings
-            if let Some(prefix) = &self.prefix {
-                for (key, value) in variables {
-                    let prefix_str = if self.case_sensitive {
-                        prefix.as_str().to_string()
-                    } else {
-                        prefix.as_str().to_uppercase()
-                    };
-
-                    let key_check = if self.case_sensitive {
-                        key.clone()
-                    } else {
-                        key.to_uppercase()
-                    };
-
-                    if key_check.starts_with(&prefix_str)
-                        && !self.field_mappings.values().any(|v| v == &key)
-                    {
-                        let trimmed =
-                            key_check[prefix_str.len()..].trim_start_matches(&self.separator);
-                        let field_name = trimmed.to_lowercase();
-                        if !result.contains_key(&field_name) {
-                            result.extend(self.read_value(&value).map(|value| (field_name, value)));
-                        }
-                    }
-                }
-            }
-
-            Ok(Value::Object(result))
-        } else {
-            self.collect_with_flat_keys()
-        }
+        self.collect_variables(&self.field_mappings)
     }
 
     fn has_value(&self, key: &str) -> bool {
