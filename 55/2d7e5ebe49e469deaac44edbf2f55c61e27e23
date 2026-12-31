@@ -1,0 +1,14 @@
+Cargo.lock
+  h_7bb0b8336911f0 451,453,458-459,815-820
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "552d7e5ebe49e469deaac44edbf2f55c61e27e23",
+  "prompts": {},
+  "humans": {
+    "h_7bb0b8336911f0": {
+      "author": "vasanth <itsparser@gmail.com>"
+    }
+  }
+}
