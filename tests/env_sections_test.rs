@@ -78,7 +78,8 @@ fn a_broken_optional_file_is_an_error_and_a_missing_one_is_not() {
     assert!(Config::from_file_optional(&file).is_ok());
     for broken in ["server: {port: [", "- server", "server"] {
         fs::write(&file, broken).unwrap();
-        assert!(Config::from_file_optional(&file).is_err(), "{broken}");
+        let error = Config::from_file_optional(&file).unwrap_err().to_string();
+        assert!(error.contains("config.yaml"), "{broken}: {error}");
         assert!(Config::from_file(&file).is_err(), "{broken}");
     }
 }
@@ -136,4 +137,82 @@ fn a_password_in_the_place_of_a_choice_is_not_shown() {
             "{error}"
         );
     }
+}
+
+#[test]
+fn an_optional_file_that_cannot_be_read_is_an_error() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("config.yaml");
+    fs::create_dir(&path).unwrap();
+    let error = Config::from_file_optional(&path).unwrap_err().to_string();
+    assert!(error.contains("config.yaml"), "{error}");
+}
+
+#[test]
+fn a_mapped_variable_follows_the_same_options() {
+    let env = sections("MAPPED")
+        .with_field_mapping("password", "MAPPED_SECRET")
+        .with_field_mapping("host", "MAPPED_HOST")
+        .override_with("MAPPED_SECRET", "007123")
+        .override_with("MAPPED_HOST", "");
+    assert_eq!(env.collect().unwrap(), json!({"password": "007123"}));
+    // An empty override counts as missing too, so the variable itself is read.
+    std::env::set_var("MAPPED_HOST", "a");
+    assert_eq!(env.get_value("host"), Some(json!("a")));
+}
+
+/// A variable can only write a number as text, and the field reads it. This is the example of the README.
+#[test]
+fn a_number_can_be_read_from_text() {
+    fn number<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<u32, D::Error> {
+        #[derive(serde::Deserialize)]
+        #[serde(untagged)]
+        enum Written {
+            Number(u32),
+            Text(String),
+        }
+        match serde::Deserialize::deserialize(deserializer)? {
+            Written::Number(number) => Ok(number),
+            Written::Text(text) => text.parse().map_err(serde::de::Error::custom),
+        }
+    }
+    #[derive(serde::Deserialize)]
+    struct Database {
+        #[serde(deserialize_with = "number")]
+        pool_size: u32,
+    }
+    #[derive(serde::Deserialize)]
+    struct App {
+        database: Database,
+    }
+    let env = sections("NUMBER").override_with("NUMBER_DATABASE_POOL_SIZE", "5");
+    let app: App = ConfigBuilder::new().with_env_custom(env).build().unwrap();
+    assert_eq!(app.database.pool_size, 5);
+}
+
+#[test]
+fn a_struct_with_nested_fields_does_not_show_a_password_either() {
+    #[derive(Debug, Default, serde::Deserialize, gonfig::Gonfig)]
+    #[serde(default)]
+    struct Inner {
+        #[gonfig(default = "a")]
+        host: String,
+    }
+    #[derive(Debug, serde::Deserialize, gonfig::Gonfig)]
+    #[gonfig(env_prefix = "LEAK")]
+    #[allow(dead_code)]
+    struct Outer {
+        #[gonfig(nested)]
+        #[serde(default)]
+        inner: Inner,
+        password: String,
+    }
+    std::env::set_var("LEAK_PASSWORD", "12345678");
+    let error = Outer::from_gonfig().unwrap_err().to_string();
+    assert!(!error.contains("12345678"), "{error}");
+    assert!(
+        error.contains("`password`: a value has to be a string"),
+        "{error}"
+    );
+    assert_eq!(Inner::from_gonfig().unwrap().host, "a");
 }

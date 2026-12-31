@@ -248,7 +248,8 @@ impl Environment {
     /// Whether values are turned into booleans, numbers, arrays and objects where they look like one.
     ///
     /// When `true` (default), the password `007123` becomes the number 7123. When `false`, every value
-    /// stays the text that it is.
+    /// stays the text that it is. This is for all variables of this source, so a field that is a number or a
+    /// `bool` has to read text itself, with `#[serde(deserialize_with = "...")]`.
     pub fn parse_values(mut self, parse: bool) -> Self {
         self.parse_values = parse;
         self

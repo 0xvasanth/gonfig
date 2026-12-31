@@ -249,26 +249,36 @@ impl Config {
     }
 
     fn load(&mut self) -> Result<()> {
-        match fs::read_to_string(&self.path) {
-            Ok(content) => {
-                self.data = Some(match self.format.parse(&content)? {
-                    // Only comments. It must not replace what came before it.
-                    Value::Null => Value::Object(serde_json::Map::new()),
-                    data @ Value::Object(_) => data,
-                    _ => {
-                        return Err(Error::Config(
-                            "the file has to have keys with values at its top".into(),
-                        ))
-                    }
-                });
-                Ok(())
-            }
+        let path = self.path.display();
+        let empty = Value::Object(serde_json::Map::new());
+        let content = match fs::read_to_string(&self.path) {
+            Ok(content) => content,
             Err(e) if !self.required && e.kind() == std::io::ErrorKind::NotFound => {
-                self.data = Some(Value::Object(serde_json::Map::new()));
-                Ok(())
+                self.data = Some(empty);
+                return Ok(());
             }
-            Err(e) => Err(Error::Io(e)),
-        }
+            Err(e) => {
+                return Err(Error::Io(std::io::Error::new(
+                    e.kind(),
+                    format!("{path}: {e}"),
+                )))
+            }
+        };
+        let data = self.format.parse(&content).map_err(|e| match e {
+            Error::Serialization(text) => Error::Serialization(format!("{path}: {text}")),
+            other => other,
+        })?;
+        self.data = Some(match data {
+            // Only comments. It must not replace what came before it.
+            Value::Null => empty,
+            Value::Object(_) => data,
+            _ => {
+                return Err(Error::Config(format!(
+                    "{path}: the file has to have keys with values at its top"
+                )))
+            }
+        });
+        Ok(())
     }
 
     /// Reload the configuration from disk.
