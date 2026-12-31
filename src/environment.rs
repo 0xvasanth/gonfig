@@ -280,14 +280,15 @@ impl Environment {
         Ok(variables)
     }
 
-    /// Whether the variable belongs to this source, by its prefix or by a mapping.
+    /// Whether the variable belongs to this source, by its prefix or by a mapping. Without a prefix, nothing says which
+    /// variables of the machine are meant, so one that is not valid Unicode is skipped.
     fn reads(&self, key: &str) -> bool {
         let has_prefix = |prefix: &Prefix| {
-            let start = format!("{}{}", prefix.as_str(), self.separator);
             if self.case_sensitive {
-                key.starts_with(&start)
+                key.starts_with(prefix.as_str())
             } else {
-                key.to_uppercase().starts_with(&start.to_uppercase())
+                key.to_uppercase()
+                    .starts_with(&prefix.as_str().to_uppercase())
             }
         };
         self.prefix.as_ref().is_some_and(has_prefix)

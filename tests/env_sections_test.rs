@@ -74,6 +74,7 @@ fn a_variable_that_is_no_text_does_not_stop_the_program() {
     std::env::set_var("BROKEN_MAIL_HOST", std::ffi::OsStr::from_bytes(b"\xff"));
     let error = sections("BROKEN").collect().unwrap_err().to_string();
     assert!(error.contains("BROKEN_MAIL_HOST"), "{error}");
+    assert!(Environment::new().with_prefix("BROKEN_").collect().is_err());
     let mapped = Environment::new().with_field_mapping("host", "BROKEN_MAIL_HOST");
     assert!(mapped.collect().is_err());
 }
