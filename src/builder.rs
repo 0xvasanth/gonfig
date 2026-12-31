@@ -452,7 +452,9 @@ impl ConfigBuilder {
 fn describe(error: &serde_path_to_error::Error<serde_json::Error>) -> String {
     let text = error.inner().to_string();
     let text = match text.rsplit_once(", expected ") {
-        Some((start, expected)) if start.starts_with("invalid ") => {
+        Some((start, expected))
+            if start.starts_with("invalid ") || start.starts_with("unknown variant ") =>
+        {
             format!("a value has to be {expected}")
         }
         _ => text,

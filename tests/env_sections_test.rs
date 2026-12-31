@@ -113,3 +113,27 @@ fn an_error_names_the_value_and_does_not_show_it() {
         "{error}"
     );
 }
+
+#[test]
+fn a_password_in_the_place_of_a_choice_is_not_shown() {
+    #[derive(Debug, serde::Deserialize)]
+    #[serde(rename_all = "lowercase")]
+    enum Provider {
+        Smtp,
+        Ses,
+    }
+    #[derive(Debug, serde::Deserialize)]
+    #[allow(dead_code)]
+    struct App {
+        provider: Provider,
+    }
+    for secret in ["hunter2", "hunter2`, expected hunter2"] {
+        let builder = ConfigBuilder::new().with_defaults(json!({ "provider": secret }));
+        let error = builder.unwrap().build::<App>().unwrap_err().to_string();
+        assert!(!error.contains("hunter2"), "{error}");
+        assert!(
+            error.contains("`provider`: a value has to be `smtp` or `ses`"),
+            "{error}"
+        );
+    }
+}
