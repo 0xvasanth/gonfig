@@ -74,6 +74,9 @@ jobs:
     - name: Install Rust
       uses: dtolnay/rust-toolchain@stable
 
+    - name: Test release validation and retries
+      run: bash .github/tests/release.sh
+
     - name: Check package can be built
       run: cargo package --allow-dirty
 
