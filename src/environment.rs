@@ -57,6 +57,9 @@ pub struct Environment {
     overrides: HashMap<String, String>,
     field_mappings: HashMap<String, String>,
     nested: bool,
+    max_depth: Option<usize>,
+    parse_values: bool,
+    ignore_empty: bool,
 }
 
 impl Default for Environment {
@@ -68,6 +71,9 @@ impl Default for Environment {
             overrides: HashMap::new(),
             field_mappings: HashMap::new(),
             nested: false,
+            max_depth: None,
+            parse_values: true,
+            ignore_empty: false,
         }
     }
 }
@@ -219,6 +225,69 @@ impl Environment {
         self
     }
 
+    /// Limit how deep [`nested`](Environment::nested) splits a name. The rest of the name keeps its separators.
+    ///
+    /// With a depth of 2, `APP_DATABASE_POOL_SIZE` becomes `{"database": {"pool_size": ...}}`. Without a
+    /// limit (default), it becomes `{"database": {"pool": {"size": ...}}}`.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// use gonfig::Environment;
+    ///
+    /// let env = Environment::new()
+    ///     .with_prefix("APP")
+    ///     .nested(true)
+    ///     .max_depth(2);
+    /// ```
+    pub fn max_depth(mut self, depth: usize) -> Self {
+        self.max_depth = Some(depth.max(1));
+        self
+    }
+
+    /// Whether values are turned into booleans, numbers, arrays and objects where they look like one.
+    ///
+    /// When `true` (default), the password `007123` becomes the number 7123. When `false`, every value
+    /// stays the text that it is.
+    pub fn parse_values(mut self, parse: bool) -> Self {
+        self.parse_values = parse;
+        self
+    }
+
+    /// Whether an empty variable counts as missing, so that it does not replace a value of a file.
+    ///
+    /// The default is `false`.
+    pub fn ignore_empty(mut self, ignore: bool) -> Self {
+        self.ignore_empty = ignore;
+        self
+    }
+
+    /// The variables of the process. `env::vars` would panic on one that is not valid Unicode.
+    fn variables() -> impl Iterator<Item = (String, String)> {
+        env::vars_os()
+            .filter_map(|(key, value)| Some((key.into_string().ok()?, value.into_string().ok()?)))
+    }
+
+    /// The value as this source returns it, or `None` if it counts as missing.
+    fn read_value(&self, value: &str) -> Option<Value> {
+        if value.is_empty() && self.ignore_empty {
+            return None;
+        }
+        Some(if self.parse_values {
+            Self::parse_env_value(value)
+        } else {
+            json!(value)
+        })
+    }
+
+    /// The value of an override, or else of the variable itself.
+    fn lookup(&self, env_key: &str) -> Option<Value> {
+        let from_override = self.overrides.get(env_key);
+        from_override
+            .and_then(|value| self.read_value(value))
+            .or_else(|| self.read_value(&env::var(env_key).ok()?))
+    }
+
     fn build_env_key(&self, path: &[&str]) -> String {
         let mut parts = Vec::new();
 
@@ -344,13 +413,8 @@ impl Environment {
                 )
             };
 
-            if let Some(override_value) = self.overrides.get(&env_key) {
-                result.insert(
-                    field_name.to_string(),
-                    Self::parse_env_value(override_value),
-                );
-            } else if let Ok(value) = env::var(&env_key) {
-                result.insert(field_name.to_string(), Self::parse_env_value(&value));
+            if let Some(value) = self.lookup(&env_key) {
+                result.insert(field_name.to_string(), value);
             }
         }
 
@@ -361,7 +425,7 @@ impl Environment {
         let mut flat_map = HashMap::new();
 
         // First collect from environment variables
-        for (key, value) in env::vars() {
+        for (key, value) in Self::variables() {
             if let Some(prefix) = &self.prefix {
                 let prefix_str = if self.case_sensitive {
                     prefix.as_str().to_string()
@@ -378,10 +442,11 @@ impl Environment {
                 if key_check.starts_with(&prefix_str) {
                     let trimmed = key_check[prefix_str.len()..].trim_start_matches(&self.separator);
                     let key_for_map = self.normalize_key(trimmed);
-                    flat_map.insert(key_for_map, Self::parse_env_value(&value));
+                    flat_map.extend(self.read_value(&value).map(|value| (key_for_map, value)));
                 }
             } else {
-                flat_map.insert(key.to_lowercase(), Self::parse_env_value(&value));
+                let value = self.read_value(&value);
+                flat_map.extend(value.map(|value| (key.to_lowercase(), value)));
             }
         }
 
@@ -403,13 +468,12 @@ impl Environment {
                 if key_check.starts_with(&prefix_str) {
                     let trimmed = key_check[prefix_str.len()..].trim_start_matches(&self.separator);
                     let key_for_map = self.normalize_key(trimmed);
-                    flat_map.insert(key_for_map, Self::parse_env_value(override_value));
+                    let value = self.read_value(override_value);
+                    flat_map.extend(value.map(|value| (key_for_map, value)));
                 }
             } else {
-                flat_map.insert(
-                    override_key.to_lowercase(),
-                    Self::parse_env_value(override_value),
-                );
+                let value = self.read_value(override_value);
+                flat_map.extend(value.map(|value| (override_key.to_lowercase(), value)));
             }
         }
 
@@ -418,7 +482,9 @@ impl Environment {
         for (key, value) in flat_map {
             if self.nested {
                 // Split on separator to create nested structure
-                let parts: Vec<&str> = key.split(&self.separator).collect();
+                let parts: Vec<&str> = key
+                    .splitn(self.max_depth.unwrap_or(usize::MAX), &self.separator)
+                    .collect();
                 if parts.len() == 1 {
                     // Single part, insert directly (lowercase it)
                     result.insert(key.to_lowercase(), value);
@@ -452,16 +518,14 @@ impl ConfigSource for Environment {
             // First collect using field mappings
             for (field_name, env_key) in &self.field_mappings {
                 // Check overrides first, then environment
-                if let Some(override_value) = self.overrides.get(env_key) {
-                    result.insert(field_name.clone(), Self::parse_env_value(override_value));
-                } else if let Ok(value) = env::var(env_key) {
-                    result.insert(field_name.clone(), Self::parse_env_value(&value));
+                if let Some(value) = self.lookup(env_key) {
+                    result.insert(field_name.clone(), value);
                 }
             }
 
             // Then collect any prefixed variables not in mappings
             if let Some(prefix) = &self.prefix {
-                for (key, value) in env::vars() {
+                for (key, value) in Self::variables() {
                     let prefix_str = if self.case_sensitive {
                         prefix.as_str().to_string()
                     } else {
@@ -481,7 +545,7 @@ impl ConfigSource for Environment {
                             key_check[prefix_str.len()..].trim_start_matches(&self.separator);
                         let field_name = trimmed.to_lowercase();
                         if !result.contains_key(&field_name) {
-                            result.insert(field_name, Self::parse_env_value(&value));
+                            result.extend(self.read_value(&value).map(|value| (field_name, value)));
                         }
                     }
                 }
@@ -494,18 +558,11 @@ impl ConfigSource for Environment {
     }
 
     fn has_value(&self, key: &str) -> bool {
-        let env_key = self.build_env_key(&[key]);
-        self.overrides.contains_key(&env_key) || env::var(&env_key).is_ok()
+        self.get_value(key).is_some()
     }
 
     fn get_value(&self, key: &str) -> Option<Value> {
-        let env_key = self.build_env_key(&[key]);
-
-        if let Some(override_value) = self.overrides.get(&env_key) {
-            Some(Self::parse_env_value(override_value))
-        } else {
-            env::var(&env_key).ok().map(|v| Self::parse_env_value(&v))
-        }
+        self.lookup(&self.build_env_key(&[key]))
     }
 
     fn as_any(&self) -> &dyn Any {

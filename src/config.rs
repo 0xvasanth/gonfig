@@ -206,7 +206,6 @@ impl Config {
             .and_then(ConfigFormat::from_extension)
             .ok_or_else(|| Error::Config(format!("Unknown config format for file: {path:?}")))?;
 
-        let path_display = path.display().to_string();
         let mut config = Self {
             path,
             format,
@@ -214,21 +213,7 @@ impl Config {
             data: None,
         };
 
-        // For optional configs, only ignore file-not-found errors
-        match config.load() {
-            Ok(()) => {}
-            Err(Error::Io(ref e)) if e.kind() == std::io::ErrorKind::NotFound => {
-                // File not found is OK for optional configs
-            }
-            Err(e) => {
-                // Log parse errors but don't fail
-                tracing::warn!(
-                    "Failed to parse optional config file {}: {}",
-                    path_display,
-                    e
-                );
-            }
-        }
+        config.load()?;
         Ok(config)
     }
 
@@ -266,17 +251,23 @@ impl Config {
     fn load(&mut self) -> Result<()> {
         match fs::read_to_string(&self.path) {
             Ok(content) => {
-                self.data = Some(self.format.parse(&content)?);
+                self.data = Some(match self.format.parse(&content)? {
+                    // Only comments. It must not replace what came before it.
+                    Value::Null => Value::Object(serde_json::Map::new()),
+                    data @ Value::Object(_) => data,
+                    _ => {
+                        return Err(Error::Config(
+                            "the file has to have keys with values at its top".into(),
+                        ))
+                    }
+                });
                 Ok(())
             }
-            Err(e) => {
-                if self.required {
-                    Err(Error::Io(e))
-                } else {
-                    self.data = Some(Value::Object(serde_json::Map::new()));
-                    Ok(())
-                }
+            Err(e) if !self.required && e.kind() == std::io::ErrorKind::NotFound => {
+                self.data = Some(Value::Object(serde_json::Map::new()));
+                Ok(())
             }
+            Err(e) => Err(Error::Io(e)),
         }
     }
 

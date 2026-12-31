@@ -152,6 +152,19 @@ struct Config {
 }
 ```
 
+### Overriding the sections of a file
+
+With `nested`, a variable overrides a value inside a section of a config file:
+
+```rust
+let env = Environment::new()
+    .with_prefix("APP")
+    .nested(true)
+    .max_depth(2)        // APP_DATABASE_POOL_SIZE is `pool_size` in `database`
+    .parse_values(false) // the password 007123 stays text
+    .ignore_empty(true); // an empty variable does not replace a value of the file
+```
+
 ## Derive Attributes
 
 ### Struct-level Attributes
