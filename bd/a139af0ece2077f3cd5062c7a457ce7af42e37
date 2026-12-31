@@ -1,0 +1,21 @@
+src/builder.rs
+  s_365d1de9c722be::t_9a398b05a1d6de 455-457
+tests/env_sections_test.rs
+  s_365d1de9c722be::t_1bb1fc1b21628d 116-139
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bda139af0ece2077f3cd5062c7a457ce7af42e37",
+  "prompts": {},
+  "sessions": {
+    "s_365d1de9c722be": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e78e6e72-85ef-4e1d-b3f9-b43d27825a02",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "vasanth <itsparser@gmail.com>"
+    }
+  }
+}
