@@ -1,0 +1,31 @@
+Cargo.lock
+  s_365d1de9c722be::t_6842556fe0b7a5 113,149,160,245,260,428,430-440,447,449,453,468-478,518-528,559,631
+Cargo.toml
+  s_365d1de9c722be::t_73ac5b51326e89 20
+README.md
+  s_365d1de9c722be::t_4d6ef7b8f3c5ff 155-167
+src/builder.rs
+  s_365d1de9c722be::t_e0564e7da169b6 415-417,449-464
+src/config.rs
+  s_365d1de9c722be::t_ec6a7abce3d79e 216,254-263,266-268,270
+src/environment.rs
+  s_365d1de9c722be::t_d089b9fe8c8594 60-62,74-76,228-290,416-417,428,445,448-449,471-472,475-476,485-487,521-522,528,548,561,565
+tests/env_sections_test.rs
+  s_365d1de9c722be::t_0d471877d353df 1-115
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b4db59a16d43aa538a3597210c68df4ac129a490",
+  "prompts": {},
+  "sessions": {
+    "s_365d1de9c722be": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e78e6e72-85ef-4e1d-b3f9-b43d27825a02",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "vasanth <itsparser@gmail.com>"
+    }
+  }
+}
