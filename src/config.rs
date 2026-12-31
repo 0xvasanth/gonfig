@@ -342,10 +342,7 @@ impl ConfigSource for Config {
             let mut current = data;
 
             for part in parts {
-                match current.get(part) {
-                    Some(value) => current = value,
-                    None => return None,
-                }
+                current = current.get(part)?;
             }
             Some(current.clone())
         } else {
