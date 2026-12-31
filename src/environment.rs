@@ -1,5 +1,5 @@
 use crate::{
-    error::Result,
+    error::{Error, Result},
     source::{ConfigSource, Source},
     Prefix,
 };
@@ -263,10 +263,35 @@ impl Environment {
         self
     }
 
-    /// The variables of the process. `env::vars` would panic on one that is not valid Unicode.
-    fn variables() -> impl Iterator<Item = (String, String)> {
-        env::vars_os()
-            .filter_map(|(key, value)| Some((key.into_string().ok()?, value.into_string().ok()?)))
+    /// The variables of the process. `env::vars` would panic on one that is not valid Unicode. Here only one that
+    /// this source reads is an error.
+    fn variables(&self) -> Result<Vec<(String, String)>> {
+        let mut variables = Vec::new();
+        for (key, value) in env::vars_os() {
+            let Ok(key) = key.into_string() else { continue };
+            match value.into_string() {
+                Ok(value) => variables.push((key, value)),
+                Err(_) if self.reads(&key) => {
+                    return Err(Error::Environment(format!("{key} is not valid Unicode")))
+                }
+                Err(_) => {}
+            }
+        }
+        Ok(variables)
+    }
+
+    /// Whether the variable belongs to this source, by its prefix or by a mapping.
+    fn reads(&self, key: &str) -> bool {
+        let has_prefix = |prefix: &Prefix| {
+            let start = format!("{}{}", prefix.as_str(), self.separator);
+            if self.case_sensitive {
+                key.starts_with(&start)
+            } else {
+                key.to_uppercase().starts_with(&start.to_uppercase())
+            }
+        };
+        self.prefix.as_ref().is_some_and(has_prefix)
+            || self.field_mappings.values().any(|mapped| mapped == key)
     }
 
     /// The value as this source returns it, or `None` if it counts as missing.
@@ -426,7 +451,7 @@ impl Environment {
         let mut flat_map = HashMap::new();
 
         // First collect from environment variables
-        for (key, value) in Self::variables() {
+        for (key, value) in self.variables()? {
             if let Some(prefix) = &self.prefix {
                 let prefix_str = if self.case_sensitive {
                     prefix.as_str().to_string()
@@ -514,6 +539,7 @@ impl ConfigSource for Environment {
     fn collect(&self) -> Result<Value> {
         if !self.field_mappings.is_empty() {
             // Use field mappings when available
+            let variables = self.variables()?;
             let mut result = Map::new();
 
             // First collect using field mappings
@@ -526,7 +552,7 @@ impl ConfigSource for Environment {
 
             // Then collect any prefixed variables not in mappings
             if let Some(prefix) = &self.prefix {
-                for (key, value) in Self::variables() {
+                for (key, value) in variables {
                     let prefix_str = if self.case_sensitive {
                         prefix.as_str().to_string()
                     } else {

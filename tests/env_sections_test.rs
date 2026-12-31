@@ -69,6 +69,13 @@ fn a_variable_that_is_no_text_does_not_stop_the_program() {
     std::env::set_var("BYTES_MAIL_HOST", "a");
     let read = sections("BYTES").collect().unwrap();
     assert_eq!(read, json!({"mail": {"host": "a"}}));
+
+    // One of our own must not be left out without a word.
+    std::env::set_var("BROKEN_MAIL_HOST", std::ffi::OsStr::from_bytes(b"\xff"));
+    let error = sections("BROKEN").collect().unwrap_err().to_string();
+    assert!(error.contains("BROKEN_MAIL_HOST"), "{error}");
+    let mapped = Environment::new().with_field_mapping("host", "BROKEN_MAIL_HOST");
+    assert!(mapped.collect().is_err());
 }
 
 #[test]
@@ -76,6 +83,9 @@ fn a_broken_optional_file_is_an_error_and_a_missing_one_is_not() {
     let folder = tempfile::tempdir().unwrap();
     let file = folder.path().join("config.yaml");
     assert!(Config::from_file_optional(&file).is_ok());
+    let missing = Config::from_file(&file).unwrap_err();
+    assert!(matches!(missing, gonfig::Error::Io(_)));
+    assert!(missing.to_string().contains("config.yaml"), "{missing}");
     for broken in ["server: {port: [", "- server", "server"] {
         fs::write(&file, broken).unwrap();
         let error = Config::from_file_optional(&file).unwrap_err().to_string();
@@ -215,4 +225,17 @@ fn a_struct_with_nested_fields_does_not_show_a_password_either() {
         "{error}"
     );
     assert_eq!(Inner::from_gonfig().unwrap().host, "a");
+}
+
+#[test]
+fn a_mistake_in_toml_names_the_line_and_does_not_show_it() {
+    let folder = tempfile::tempdir().unwrap();
+    let file = folder.path().join("config.toml");
+    fs::write(&file, "user = \"a\"\npassword = hunter2\n").unwrap();
+    let error = Config::from_file(&file).unwrap_err().to_string();
+    assert!(!error.contains("hunter2"), "{error}");
+    assert!(
+        error.contains("config.toml") && error.contains("line 2"),
+        "{error}"
+    );
 }

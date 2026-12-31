@@ -98,7 +98,7 @@ impl ConfigFormat {
                 .map_err(|e| Error::Serialization(format!("YAML parse error: {e}"))),
             ConfigFormat::Toml => {
                 let toml_value: toml::Value = toml::from_str(content)
-                    .map_err(|e| Error::Serialization(format!("TOML parse error: {e}")))?;
+                    .map_err(|e| Error::Serialization(describe_toml(&e, content)))?;
                 serde_json::to_value(toml_value).map_err(|e| {
                     Error::Serialization(format!("TOML to JSON conversion error: {e}"))
                 })
@@ -356,4 +356,11 @@ impl ConfigSource for Config {
     fn as_any(&self) -> &dyn Any {
         self
     }
+}
+
+/// Without the line itself, which the error would print and which may hold a password.
+fn describe_toml(error: &toml::de::Error, content: &str) -> String {
+    let before = error.span().and_then(|span| content.get(..span.start));
+    let line = before.map_or(1, |before| before.matches('\n').count() + 1);
+    format!("TOML parse error at line {line}: {}", error.message())
 }
