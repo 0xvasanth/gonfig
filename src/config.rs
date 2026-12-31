@@ -98,7 +98,7 @@ impl ConfigFormat {
                 .map_err(|e| Error::Serialization(format!("YAML parse error: {e}"))),
             ConfigFormat::Toml => {
                 let toml_value: toml::Value = toml::from_str(content)
-                    .map_err(|e| Error::Serialization(format!("TOML parse error: {e}")))?;
+                    .map_err(|e| Error::Serialization(describe_toml(&e, content)))?;
                 serde_json::to_value(toml_value).map_err(|e| {
                     Error::Serialization(format!("TOML to JSON conversion error: {e}"))
                 })
@@ -206,7 +206,6 @@ impl Config {
             .and_then(ConfigFormat::from_extension)
             .ok_or_else(|| Error::Config(format!("Unknown config format for file: {path:?}")))?;
 
-        let path_display = path.display().to_string();
         let mut config = Self {
             path,
             format,
@@ -214,21 +213,7 @@ impl Config {
             data: None,
         };
 
-        // For optional configs, only ignore file-not-found errors
-        match config.load() {
-            Ok(()) => {}
-            Err(Error::Io(ref e)) if e.kind() == std::io::ErrorKind::NotFound => {
-                // File not found is OK for optional configs
-            }
-            Err(e) => {
-                // Log parse errors but don't fail
-                tracing::warn!(
-                    "Failed to parse optional config file {}: {}",
-                    path_display,
-                    e
-                );
-            }
-        }
+        config.load()?;
         Ok(config)
     }
 
@@ -264,20 +249,36 @@ impl Config {
     }
 
     fn load(&mut self) -> Result<()> {
-        match fs::read_to_string(&self.path) {
-            Ok(content) => {
-                self.data = Some(self.format.parse(&content)?);
-                Ok(())
+        let path = self.path.display();
+        let empty = Value::Object(serde_json::Map::new());
+        let content = match fs::read_to_string(&self.path) {
+            Ok(content) => content,
+            Err(e) if !self.required && e.kind() == std::io::ErrorKind::NotFound => {
+                self.data = Some(empty);
+                return Ok(());
             }
             Err(e) => {
-                if self.required {
-                    Err(Error::Io(e))
-                } else {
-                    self.data = Some(Value::Object(serde_json::Map::new()));
-                    Ok(())
-                }
+                return Err(Error::Io(std::io::Error::new(
+                    e.kind(),
+                    format!("{path}: {e}"),
+                )))
             }
-        }
+        };
+        let data = self.format.parse(&content).map_err(|e| match e {
+            Error::Serialization(text) => Error::Serialization(format!("{path}: {text}")),
+            other => other,
+        })?;
+        self.data = Some(match data {
+            // Only comments. It must not replace what came before it.
+            Value::Null => empty,
+            Value::Object(_) => data,
+            _ => {
+                return Err(Error::Config(format!(
+                    "{path}: the file has to have keys with values at its top"
+                )))
+            }
+        });
+        Ok(())
     }
 
     /// Reload the configuration from disk.
@@ -341,10 +342,7 @@ impl ConfigSource for Config {
             let mut current = data;
 
             for part in parts {
-                match current.get(part) {
-                    Some(value) => current = value,
-                    None => return None,
-                }
+                current = current.get(part)?;
             }
             Some(current.clone())
         } else {
@@ -355,4 +353,11 @@ impl ConfigSource for Config {
     fn as_any(&self) -> &dyn Any {
         self
     }
+}
+
+/// Without the line itself, which the error would print and which may hold a password.
+fn describe_toml(error: &toml::de::Error, content: &str) -> String {
+    let before = error.span().and_then(|span| content.get(..span.start));
+    let line = before.map_or(1, |before| before.matches('\n').count() + 1);
+    format!("TOML parse error at line {line}: {}", error.message())
 }

@@ -495,10 +495,9 @@ fn generate_gonfig_impl(opts: &GonfigOpts) -> proc_macro2::TokenStream {
                     }
 
                     // Deserialize into Self with nested fields temporarily set to default
-                    let mut result: Self = ::serde_json::from_value(config_value)
-                        .map_err(|e| ::gonfig::Error::Serialization(
-                            format!("Failed to deserialize config: {}", e)
-                        ))?;
+                    let mut result: Self = ::gonfig::ConfigBuilder::new()
+                        .with_defaults(config_value)?
+                        .build()?;
 
                     // Replace nested fields with loaded values
                     #(

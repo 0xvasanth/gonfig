@@ -16,7 +16,6 @@ A unified configuration management library for Rust that seamlessly integrates e
 - **✅ Validation**: Built-in validation support for your configurations
 - **⚙️ Granular Control**: Enable/disable sources at struct or field level
 - **🚫 Skip Support**: Exclude sensitive or runtime fields from configuration
-- **📊 Structured Logging**: Built-in tracing support with fine-grained control via `RUST_LOG`
 
 ## Quick Start
 
@@ -149,6 +148,43 @@ struct Config {
     db_url: String,      // → DATABASE_URL (ignores prefix)
 
     port: u16,           // → MD_CONFIG_PORT (uses prefix)
+}
+```
+
+### Overriding the sections of a file
+
+With `nested`, a variable overrides a value inside a section of a config file:
+
+```rust
+let env = Environment::new()
+    .with_prefix("APP")
+    .nested(true)
+    .separator("__")     // APP__DATABASE__POOL_SIZE sets database.pool_size
+    .parse_values(false) // the password 007123 stays text
+    .ignore_empty(true); // an empty variable does not replace a value of the file
+```
+
+With `parse_values(false)` every variable is text, so a field that is a number or a `bool` has to read text itself:
+
+```rust
+#[derive(Deserialize)]
+struct Database {
+    #[serde(deserialize_with = "number")]
+    pool_size: u32,
+}
+
+/// `5` in a file, and `"5"` in a variable.
+fn number<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<u32, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Written {
+        Number(u32),
+        Text(String),
+    }
+    match Written::deserialize(deserializer)? {
+        Written::Number(number) => Ok(number),
+        Written::Text(text) => text.parse().map_err(serde::de::Error::custom),
+    }
 }
 ```
 
@@ -292,44 +328,6 @@ mongo:
   }
 }
 ```
-
-## Logging and Debugging
-
-Gonfig uses the `tracing` crate for structured logging. Control logging output using the `RUST_LOG` environment variable:
-
-```bash
-# Show all logs (default level: INFO)
-RUST_LOG=info cargo run --example simple
-
-# Show only errors
-RUST_LOG=error cargo run --example simple
-
-# Show debug information
-RUST_LOG=debug cargo run --example simple
-
-# Show trace-level details
-RUST_LOG=trace cargo run --example simple
-```
-
-All examples include tracing initialization:
-
-```rust
-use tracing_subscriber::EnvFilter;
-
-fn main() -> gonfig::Result<()> {
-    // Initialize tracing subscriber
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            EnvFilter::from_default_env()
-                .add_directive(tracing::Level::INFO.into())
-        )
-        .init();
-
-    // Your code here...
-}
-```
-
-This gives you fine-grained control over logging output without cluttering your application logs.
 
 ## Error Handling
 

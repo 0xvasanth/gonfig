@@ -412,8 +412,9 @@ impl ConfigBuilder {
             validator(&merged)?;
         }
 
-        serde_json::from_value(merged)
-            .map_err(|e| Error::Serialization(format!("Failed to deserialize config: {e}")))
+        serde_path_to_error::deserialize(merged).map_err(|e| {
+            Error::Serialization(format!("Failed to deserialize config: {}", describe(&e)))
+        })
     }
 
     pub fn build_value(self) -> Result<Value> {
@@ -443,5 +444,23 @@ impl ConfigBuilder {
         self.sources
             .iter()
             .find_map(|source| source.as_any().downcast_ref::<T>())
+    }
+}
+
+/// Says where the wrong value is. Serde quotes the value itself, which may be a password, so only what it has
+/// to be is told.
+fn describe(error: &serde_path_to_error::Error<serde_json::Error>) -> String {
+    let text = error.inner().to_string();
+    let text = match text.rsplit_once(", expected ") {
+        Some((start, expected))
+            if start.starts_with("invalid ") || start.starts_with("unknown variant ") =>
+        {
+            format!("a value has to be {expected}")
+        }
+        _ => text,
+    };
+    match error.path().to_string().as_str() {
+        "." => text,
+        path => format!("`{path}`: {text}"),
     }
 }
