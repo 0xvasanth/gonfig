@@ -8,7 +8,6 @@ fn sections(prefix: &str) -> Environment {
     Environment::new()
         .with_prefix(prefix)
         .nested(true)
-        .max_depth(2)
         .parse_values(false)
         .ignore_empty(true)
 }
@@ -18,18 +17,18 @@ fn a_field_with_an_underscore_overrides_the_one_in_the_file() {
     let folder = tempfile::tempdir().unwrap();
     let file = folder.path().join("base.yaml");
     fs::write(&file, "database: {url: a, pool_size: 1}").unwrap();
-    std::env::set_var("DEPTH_DATABASE_POOL_SIZE", "5");
+    std::env::set_var("DEPTH__DATABASE__POOL_SIZE", "5");
     let merged = ConfigBuilder::new()
         .with_file(file)
         .unwrap()
-        .with_env_custom(sections("DEPTH"))
+        .with_env_custom(sections("DEPTH").separator("__"))
         .build_value()
         .unwrap();
     assert_eq!(merged, json!({"database": {"url": "a", "pool_size": "5"}}));
 }
 
 #[test]
-fn without_a_depth_every_separator_still_splits() {
+fn every_separator_creates_a_nested_level() {
     let env = Environment::new()
         .with_prefix("NODEPTH")
         .nested(true)
@@ -161,12 +160,13 @@ fn an_optional_file_that_cannot_be_read_is_an_error() {
 
 #[test]
 fn a_mapping_keeps_other_prefixed_variables_nested() {
-    std::env::set_var("MIXED_DATABASE_POOL_SIZE", "5");
-    std::env::set_var("MIXED_DATABASE_URL", "original");
+    std::env::set_var("MIXED__DATABASE__POOL_SIZE", "5");
+    std::env::set_var("MIXED__DATABASE__URL", "original");
     let env = sections("MIXED")
-        .with_field_mapping("api_key", "MIXED_SECRET_TOKEN")
-        .override_with("MIXED_SECRET_TOKEN", "007")
-        .override_with("MIXED_DATABASE_URL", "override");
+        .separator("__")
+        .with_field_mapping("api_key", "MIXED__SECRET_TOKEN")
+        .override_with("MIXED__SECRET_TOKEN", "007")
+        .override_with("MIXED__DATABASE__URL", "override");
     assert_eq!(
         env.collect().unwrap(),
         json!({"api_key": "007", "database": {"pool_size": "5", "url": "override"}})
@@ -237,7 +237,9 @@ fn a_number_can_be_read_from_text() {
     struct App {
         database: Database,
     }
-    let env = sections("NUMBER").override_with("NUMBER_DATABASE_POOL_SIZE", "5");
+    let env = sections("NUMBER")
+        .separator("__")
+        .override_with("NUMBER__DATABASE__POOL_SIZE", "5");
     let app: App = ConfigBuilder::new().with_env_custom(env).build().unwrap();
     assert_eq!(app.database.pool_size, 5);
 }

@@ -57,7 +57,6 @@ pub struct Environment {
     overrides: HashMap<String, String>,
     field_mappings: HashMap<String, String>,
     nested: bool,
-    max_depth: Option<usize>,
     parse_values: bool,
     ignore_empty: bool,
 }
@@ -71,7 +70,6 @@ impl Default for Environment {
             overrides: HashMap::new(),
             field_mappings: HashMap::new(),
             nested: false,
-            max_depth: None,
             parse_values: true,
             ignore_empty: false,
         }
@@ -222,26 +220,6 @@ impl Environment {
     /// ```
     pub fn nested(mut self, nested: bool) -> Self {
         self.nested = nested;
-        self
-    }
-
-    /// Limit how deep [`nested`](Environment::nested) splits a name. The rest of the name keeps its separators.
-    ///
-    /// With a depth of 2, `APP_DATABASE_POOL_SIZE` becomes `{"database": {"pool_size": ...}}`. Without a
-    /// limit (default), it becomes `{"database": {"pool": {"size": ...}}}`.
-    ///
-    /// # Examples
-    ///
-    /// ```rust
-    /// use gonfig::Environment;
-    ///
-    /// let env = Environment::new()
-    ///     .with_prefix("APP")
-    ///     .nested(true)
-    ///     .max_depth(2);
-    /// ```
-    pub fn max_depth(mut self, depth: usize) -> Self {
-        self.max_depth = Some(depth.max(1));
         self
     }
 
@@ -480,9 +458,7 @@ impl Environment {
         for (key, value) in flat_map {
             if self.nested {
                 // Split on separator to create nested structure
-                let parts: Vec<&str> = key
-                    .splitn(self.max_depth.unwrap_or(usize::MAX), &self.separator)
-                    .collect();
+                let parts: Vec<&str> = key.split(&self.separator).collect();
                 if parts.len() == 1 {
                     // Single part, insert directly (lowercase it)
                     result.insert(key.to_lowercase(), value);

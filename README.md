@@ -159,7 +159,7 @@ With `nested`, a variable overrides a value inside a section of a config file:
 let env = Environment::new()
     .with_prefix("APP")
     .nested(true)
-    .max_depth(2)        // APP_DATABASE_POOL_SIZE is `pool_size` in `database`
+    .separator("__")     // APP__DATABASE__POOL_SIZE sets database.pool_size
     .parse_values(false) // the password 007123 stays text
     .ignore_empty(true); // an empty variable does not replace a value of the file
 ```
