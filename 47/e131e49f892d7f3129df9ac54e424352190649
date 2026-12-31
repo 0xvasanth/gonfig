@@ -1,0 +1,19 @@
+src/config.rs
+  s_365d1de9c722be::t_9900a82f3f4c97 345
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "47e131e49f892d7f3129df9ac54e424352190649",
+  "prompts": {},
+  "sessions": {
+    "s_365d1de9c722be": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e78e6e72-85ef-4e1d-b3f9-b43d27825a02",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "vasanth <itsparser@gmail.com>"
+    }
+  }
+}
