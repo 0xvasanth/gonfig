@@ -1,0 +1,21 @@
+src/environment.rs
+  s_f8af20ef9c16c2::t_e4ada3bf9e412e 286-294,296-299,456-457,459-465,467-474,502-507,518
+tests/env_sections_test.rs
+  s_f8af20ef9c16c2::t_6f026db77ce3df 162-202,249
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9e72940d1c0b64a84c0f63cab99e12579d5bac89",
+  "prompts": {},
+  "sessions": {
+    "s_f8af20ef9c16c2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cdbb-9e57-7142-94e7-9e365f080a39",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "vasanth <itsparser@gmail.com>"
+    }
+  }
+}
