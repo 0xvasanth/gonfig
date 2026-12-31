@@ -1,0 +1,195 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Derive macro for the `Gonfig` trait, enabling declarative configuration management."><title>Gonfig in gonfig - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../static.files/rustdoc-020b02a2.css"><meta name="rustdoc-vars" data-root-path="../" data-static-root-path="../static.files/" data-current-crate="gonfig" data-themes="" data-resource-suffix="" data-rustdoc-version="1.101.0 (4fe83d837 2026-12-22)" data-channel="1.101.0" data-search-js="search-835b9732.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../static.files/main-b2682d9c.js"></script><noscript><link rel="stylesheet" href="../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../static.files/favicon-044be391.svg"></head><body class="rustdoc derive"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Gonfig</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../gonfig/index.html">gonfig</a><span class="version">0.1.13</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Gonfig</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#generated-methods" title="Generated Methods">Generated Methods</a></li><li><a href="#container-attributes" title="Container Attributes">Container Attributes</a><ul><li><a href="#gonfigenv_prefix--prefix" title="`#[Gonfig(env_prefix = &#34;PREFIX&#34;)]`"><code>#[Gonfig(env_prefix = "PREFIX")]</code></a></li><li><a href="#gonfigallow_cli" title="`#[Gonfig(allow_cli)]`"><code>#[Gonfig(allow_cli)]</code></a></li><li><a href="#gonfigallow_config" title="`#[Gonfig(allow_config)]`"><code>#[Gonfig(allow_config)]</code></a></li></ul></li><li><a href="#field-attributes" title="Field Attributes">Field Attributes</a><ul><li><a href="#gonfigenv_name--custom_name" title="`#[gonfig(env_name = &#34;CUSTOM_NAME&#34;)]`"><code>#[gonfig(env_name = "CUSTOM_NAME")]</code></a></li><li><a href="#gonfigcli_name--custom-name" title="`#[gonfig(cli_name = &#34;custom-name&#34;)]`"><code>#[gonfig(cli_name = "custom-name")]</code></a></li><li><a href="#gonfigdefault--value" title="`#[gonfig(default = &#34;value&#34;)]`"><code>#[gonfig(default = "value")]</code></a></li><li><a href="#gonfignested" title="`#[gonfig(nested)]`"><code>#[gonfig(nested)]</code></a></li><li><a href="#skip-or-skip_gonfig" title="`#[skip]` or `#[skip_gonfig]`"><code>#[skip]</code> or <code>#[skip_gonfig]</code></a></li></ul></li><li><a href="#configuration-priority" title="Configuration Priority">Configuration Priority</a></li><li><a href="#complete-example" title="Complete Example">Complete Example</a></li><li><a href="#supported-attributes" title="Supported Attributes">Supported Attributes</a></li></ul></section><div id="rustdoc-modnav"><h2 class="in-crate"><a href="index.html">In crate gonfig</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="index.html">gonfig</a></div><h1>Derive Macro <span class="derive">Gonfig</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"></span></div><pre class="rust item-decl"><code>#[derive(Gonfig)]
+{
+    <span class="comment">// Attributes available to this derive:</span>
+    #[gonfig]
+    #[skip_gonfig]
+    #[skip]
+    #[Gonfig]
+}
+</code></pre><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Derive macro for the <code>Gonfig</code> trait, enabling declarative configuration management.</p>
+<p>This macro generates configuration loading methods for your struct, supporting multiple
+configuration sources: environment variables, CLI arguments, and configuration files.</p>
+<h2 id="generated-methods"><a class="doc-anchor" href="#generated-methods">§</a>Generated Methods</h2>
+<p>The macro generates three public methods on your struct:</p>
+<ul>
+<li><code>from_gonfig() -&gt; Result&lt;Self&gt;</code> - Loads configuration from all enabled sources</li>
+<li><code>from_gonfig_with_builder(builder: ConfigBuilder) -&gt; Result&lt;Self&gt;</code> - Advanced configuration with custom builder</li>
+<li><code>gonfig_builder() -&gt; ConfigBuilder</code> - Returns a pre-configured builder for advanced use cases</li>
+</ul>
+<h2 id="container-attributes"><a class="doc-anchor" href="#container-attributes">§</a>Container Attributes</h2><h3 id="gonfigenv_prefix--prefix"><a class="doc-anchor" href="#gonfigenv_prefix--prefix">§</a><code>#[Gonfig(env_prefix = "PREFIX")]</code></h3>
+<p>Sets the prefix for environment variables. Field names are automatically uppercased and
+appended to the prefix.</p>
+<p><strong>Example:</strong></p>
+
+<div class="example-wrap ignore"><a href="#" class="tooltip" title="This example is not tested">ⓘ</a><pre class="rust rust-example-rendered"><code><span class="attr">#[derive(Gonfig, Deserialize)]
+#[Gonfig(env_prefix = <span class="string">"APP"</span>)]
+</span><span class="kw">struct </span>Config {
+    database_url: String,  <span class="comment">// Environment variable: APP_DATABASE_URL
+    </span>port: u16,             <span class="comment">// Environment variable: APP_PORT
+</span>}</code></pre></div><h3 id="gonfigallow_cli"><a class="doc-anchor" href="#gonfigallow_cli">§</a><code>#[Gonfig(allow_cli)]</code></h3>
+<p>Enables CLI argument parsing. Field names are converted to kebab-case.</p>
+<p><strong>Example:</strong></p>
+
+<div class="example-wrap ignore"><a href="#" class="tooltip" title="This example is not tested">ⓘ</a><pre class="rust rust-example-rendered"><code><span class="attr">#[derive(Gonfig, Deserialize)]
+#[Gonfig(allow_cli)]
+</span><span class="kw">struct </span>Config {
+    max_connections: u32,  <span class="comment">// CLI argument: --max-connections
+</span>}</code></pre></div><h3 id="gonfigallow_config"><a class="doc-anchor" href="#gonfigallow_config">§</a><code>#[Gonfig(allow_config)]</code></h3>
+<p>Enables automatic config file loading. Checks for <code>config.toml</code>, <code>config.yaml</code>, or
+<code>config.json</code> in the current directory.</p>
+<p><strong>Example:</strong></p>
+
+<div class="example-wrap ignore"><a href="#" class="tooltip" title="This example is not tested">ⓘ</a><pre class="rust rust-example-rendered"><code><span class="attr">#[derive(Gonfig, Deserialize)]
+#[Gonfig(allow_config)]
+</span><span class="kw">struct </span>Config {
+    <span class="comment">// Loads from config.toml, config.yaml, or config.json if present
+    </span>setting: String,
+}</code></pre></div><h2 id="field-attributes"><a class="doc-anchor" href="#field-attributes">§</a>Field Attributes</h2><h3 id="gonfigenv_name--custom_name"><a class="doc-anchor" href="#gonfigenv_name--custom_name">§</a><code>#[gonfig(env_name = "CUSTOM_NAME")]</code></h3>
+<p>Override the environment variable name for a specific field.</p>
+<p><strong>Example:</strong></p>
+
+<div class="example-wrap ignore"><a href="#" class="tooltip" title="This example is not tested">ⓘ</a><pre class="rust rust-example-rendered"><code><span class="attr">#[derive(Gonfig, Deserialize)]
+#[Gonfig(env_prefix = <span class="string">"APP"</span>)]
+</span><span class="kw">struct </span>Config {
+    <span class="attr">#[gonfig(env_name = <span class="string">"DATABASE_CONNECTION_STRING"</span>)]
+    </span>database_url: String,  <span class="comment">// Uses DATABASE_CONNECTION_STRING instead of APP_DATABASE_URL
+</span>}</code></pre></div><h3 id="gonfigcli_name--custom-name"><a class="doc-anchor" href="#gonfigcli_name--custom-name">§</a><code>#[gonfig(cli_name = "custom-name")]</code></h3>
+<p>Override the CLI argument name for a specific field.</p>
+<p><strong>Example:</strong></p>
+
+<div class="example-wrap ignore"><a href="#" class="tooltip" title="This example is not tested">ⓘ</a><pre class="rust rust-example-rendered"><code><span class="attr">#[derive(Gonfig, Deserialize)]
+#[Gonfig(allow_cli)]
+</span><span class="kw">struct </span>Config {
+    <span class="attr">#[gonfig(cli_name = <span class="string">"db-url"</span>)]
+    </span>database_url: String,  <span class="comment">// CLI argument: --db-url instead of --database-url
+</span>}</code></pre></div><h3 id="gonfigdefault--value"><a class="doc-anchor" href="#gonfigdefault--value">§</a><code>#[gonfig(default = "value")]</code></h3>
+<p>Specify a default value for a field. The value should be a JSON-compatible string.</p>
+<p><strong>Example:</strong></p>
+
+<div class="example-wrap ignore"><a href="#" class="tooltip" title="This example is not tested">ⓘ</a><pre class="rust rust-example-rendered"><code><span class="attr">#[derive(Gonfig, Deserialize)]
+</span><span class="kw">struct </span>Config {
+    <span class="attr">#[gonfig(default = <span class="string">"8080"</span>)]
+    </span>port: u16,
+
+    <span class="attr">#[gonfig(default = <span class="string">r#"["localhost"]"#</span>)]
+    </span>allowed_hosts: Vec&lt;String&gt;,
+}</code></pre></div><h3 id="gonfignested"><a class="doc-anchor" href="#gonfignested">§</a><code>#[gonfig(nested)]</code></h3>
+<p>Marks a field as a nested configuration struct that should be loaded automatically.</p>
+<p>When a field is marked as nested, the macro automatically calls that field type’s
+<code>from_gonfig()</code> method, allowing you to compose configuration from multiple structs
+with their own prefixes and loading logic.</p>
+<p><strong>Requirements:</strong></p>
+<ul>
+<li>Nested field types must derive <code>Gonfig</code></li>
+<li>Nested field types must implement <code>Default</code> or have <code>#[serde(default)]</code></li>
+<li>Parent struct must mark nested fields with <code>#[serde(default)]</code></li>
+</ul>
+<p><strong>Example:</strong></p>
+
+<div class="example-wrap ignore"><a href="#" class="tooltip" title="This example is not tested">ⓘ</a><pre class="rust rust-example-rendered"><code><span class="kw">use </span>gonfig::Gonfig;
+<span class="kw">use </span>serde::{Deserialize, Serialize};
+
+<span class="attr">#[derive(Debug, Deserialize, Gonfig)]
+#[Gonfig(env_prefix = <span class="string">"SERVER"</span>)]
+#[serde(default)]
+</span><span class="kw">struct </span>ServerConfig {
+    <span class="attr">#[gonfig(default = <span class="string">"127.0.0.1"</span>)]
+    </span>host: String,
+
+    <span class="attr">#[gonfig(default = <span class="string">"8080"</span>)]
+    </span>port: u16,
+}
+
+<span class="kw">impl </span>Default <span class="kw">for </span>ServerConfig {
+    <span class="kw">fn </span>default() -&gt; <span class="self">Self </span>{
+        <span class="self">Self </span>{ host: String::new(), port: <span class="number">0 </span>}
+    }
+}
+
+<span class="attr">#[derive(Debug, Deserialize, Gonfig)]
+#[Gonfig(env_prefix = <span class="string">"APP"</span>)]
+</span><span class="kw">struct </span>AppConfig {
+    <span class="attr">#[gonfig(nested)]
+    #[serde(default)]  </span><span class="comment">// Required for nested fields
+    </span>server: ServerConfig,
+
+    <span class="attr">#[gonfig(default = <span class="string">"production"</span>)]
+    </span>environment: String,
+}
+
+<span class="comment">// Automatic loading - ServerConfig loads with SERVER_ prefix
+</span><span class="kw">let </span>config = AppConfig::from_gonfig()<span class="question-mark">?</span>;
+<span class="macro">println!</span>(<span class="string">"Server: {}:{}"</span>, config.server.host, config.server.port);</code></pre></div>
+<p><strong>Environment Variables:</strong></p>
+<ul>
+<li><code>APP_ENVIRONMENT</code> → AppConfig.environment</li>
+<li><code>SERVER_HOST</code> → ServerConfig.host (nested struct uses its own prefix)</li>
+<li><code>SERVER_PORT</code> → ServerConfig.port</li>
+</ul>
+<h3 id="skip-or-skip_gonfig"><a class="doc-anchor" href="#skip-or-skip_gonfig">§</a><code>#[skip]</code> or <code>#[skip_gonfig]</code></h3>
+<p>Exclude a field from configuration loading. Useful for non-serializable fields or
+fields that should only be set at runtime.</p>
+<p><strong>Example:</strong></p>
+
+<div class="example-wrap ignore"><a href="#" class="tooltip" title="This example is not tested">ⓘ</a><pre class="rust rust-example-rendered"><code><span class="attr">#[derive(Gonfig, Deserialize)]
+</span><span class="kw">struct </span>Config {
+    database_url: String,
+
+    <span class="attr">#[skip]
+    #[serde(skip)]
+    </span>runtime_data: <span class="prelude-ty">Option</span>&lt;String&gt;,  <span class="comment">// Not loaded from config sources
+</span>}</code></pre></div><h2 id="configuration-priority"><a class="doc-anchor" href="#configuration-priority">§</a>Configuration Priority</h2>
+<p>Configuration sources are merged in the following priority order (later sources override earlier ones):</p>
+<ol>
+<li>Default values (from <code>#[gonfig(default)]</code> attributes)</li>
+<li>Configuration files (if <code>allow_config</code> is set)</li>
+<li>Environment variables (always enabled)</li>
+<li>CLI arguments (if <code>allow_cli</code> is set)</li>
+</ol>
+<h2 id="complete-example"><a class="doc-anchor" href="#complete-example">§</a>Complete Example</h2>
+<div class="example-wrap ignore"><a href="#" class="tooltip" title="This example is not tested">ⓘ</a><pre class="rust rust-example-rendered"><code><span class="kw">use </span>gonfig::Gonfig;
+<span class="kw">use </span>serde::Deserialize;
+
+<span class="attr">#[derive(Debug, Deserialize, Gonfig)]
+#[Gonfig(env_prefix = <span class="string">"MYAPP"</span>, allow_cli, allow_config)]
+</span><span class="kw">struct </span>AppConfig {
+    <span class="doccomment">/// Database connection URL
+    /// - Environment: MYAPP_DATABASE_URL
+    /// - CLI: --database-url
+    </span>database_url: String,
+
+    <span class="doccomment">/// Server port (default: 8080)
+    /// - Environment: MYAPP_PORT
+    /// - CLI: --port
+    </span><span class="attr">#[gonfig(default = <span class="string">"8080"</span>)]
+    </span>port: u16,
+
+    <span class="doccomment">/// Custom environment variable name
+    </span><span class="attr">#[gonfig(env_name = <span class="string">"LOG_LEVEL"</span>)]
+    </span>log_level: String,
+
+    <span class="doccomment">/// Runtime field (not loaded from config)
+    </span><span class="attr">#[skip]
+    #[serde(skip)]
+    </span>start_time: <span class="prelude-ty">Option</span>&lt;std::time::Instant&gt;,
+}
+
+<span class="kw">fn </span>main() -&gt; gonfig::Result&lt;()&gt; {
+    <span class="comment">// Simple usage
+    </span><span class="kw">let </span>config = AppConfig::from_gonfig()<span class="question-mark">?</span>;
+
+    <span class="comment">// Advanced usage with custom builder
+    </span><span class="kw">let </span><span class="kw-2">mut </span>builder = AppConfig::gonfig_builder();
+    builder = builder.with_file(<span class="string">"custom.toml"</span>)<span class="question-mark">?</span>;
+    <span class="kw">let </span>config = AppConfig::from_gonfig_with_builder(builder)<span class="question-mark">?</span>;
+
+    <span class="macro">println!</span>(<span class="string">"Config: {:?}"</span>, config);
+    <span class="prelude-val">Ok</span>(())
+}</code></pre></div><h2 id="supported-attributes"><a class="doc-anchor" href="#supported-attributes">§</a>Supported Attributes</h2>
+<ul>
+<li><code>gonfig</code> - Field-level attribute for configuration options</li>
+<li><code>skip_gonfig</code> - Field-level attribute to skip a field</li>
+<li><code>skip</code> - Alternative field-level skip attribute (compatible with serde)</li>
+<li><code>Gonfig</code> - Container-level attribute for struct-wide options</li>
+</ul>
+</div></details></section></div></main></body></html>

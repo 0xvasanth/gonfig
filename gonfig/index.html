@@ -1,0 +1,168 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Gonfig"><title>gonfig - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../static.files/rustdoc-020b02a2.css"><meta name="rustdoc-vars" data-root-path="../" data-static-root-path="../static.files/" data-current-crate="gonfig" data-themes="" data-resource-suffix="" data-rustdoc-version="1.101.0 (4fe83d837 2026-12-22)" data-channel="1.101.0" data-search-js="search-835b9732.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../static.files/storage-41dd4d93.js"></script><script defer src="../crates.js"></script><script defer src="../static.files/main-b2682d9c.js"></script><noscript><link rel="stylesheet" href="../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../static.files/favicon-044be391.svg"></head><body class="rustdoc mod crate"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Crate gonfig</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../gonfig/index.html">gonfig</a><span class="version">0.1.13</span></h2></div><div class="sidebar-elems"><ul class="block"><li><a id="all-types" href="all.html">All Items</a></li></ul><section id="rustdoc-toc"><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#gonfig" title="Gonfig">Gonfig</a><ul><li><a href="#features" title="Features">Features</a></li><li><a href="#quick-start" title="Quick Start">Quick Start</a></li><li><a href="#configuration-sources" title="Configuration Sources">Configuration Sources</a></li><li><a href="#derive-attributes" title="Derive Attributes">Derive Attributes</a></li><li><a href="#environment-variable-naming" title="Environment Variable Naming">Environment Variable Naming</a></li></ul></li></ul><h3><a href="#reexports">Crate Items</a></h3><ul class="block"><li><a href="#reexports" title="Re-exports">Re-exports</a></li><li><a href="#modules" title="Modules">Modules</a></li><li><a href="#structs" title="Structs">Structs</a></li><li><a href="#derives" title="Derive Macros">Derive Macros</a></li></ul></section><div id="rustdoc-modnav"></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1>Crate <span>gonfig</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../src/gonfig/lib.rs.html#1-254">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><h2 id="gonfig"><a class="doc-anchor" href="#gonfig">§</a>Gonfig</h2>
+<p>A unified configuration management library for Rust that seamlessly integrates
+environment variables, configuration files, and CLI arguments.</p>
+<h3 id="features"><a class="doc-anchor" href="#features">§</a>Features</h3>
+<ul>
+<li><strong>Multiple Configuration Sources</strong>: Environment variables, config files (JSON/YAML/TOML), and CLI arguments</li>
+<li><strong>Flexible Prefix Management</strong>: Configure environment variable prefixes at struct and field levels</li>
+<li><strong>Derive Macro Support</strong>: Easy configuration with <code>#[derive(Gonfig)]</code></li>
+<li><strong>Merge Strategies</strong>: Deep merge, replace, or append configurations</li>
+<li><strong>Type Safety</strong>: Fully type-safe configuration with serde</li>
+<li><strong>Validation</strong>: Built-in validation support for your configurations</li>
+<li><strong>Granular Control</strong>: Enable/disable sources at struct or field level</li>
+</ul>
+<h3 id="quick-start"><a class="doc-anchor" href="#quick-start">§</a>Quick Start</h3><h4 id="using-the-derive-macro-recommended"><a class="doc-anchor" href="#using-the-derive-macro-recommended">§</a>Using the Derive Macro (Recommended)</h4>
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>gonfig::Gonfig;
+<span class="kw">use </span>serde::{Deserialize, Serialize};
+
+<span class="attr">#[derive(Debug, Serialize, Deserialize, Gonfig)]
+#[Gonfig(env_prefix = <span class="string">"APP"</span>)]
+</span><span class="kw">struct </span>Config {
+    <span class="comment">// Environment variable: APP_DATABASE_URL
+    </span>database_url: String,
+     
+    <span class="comment">// Environment variable: APP_PORT
+    </span>port: u16,
+     
+    <span class="comment">// Skip this field from configuration
+    </span><span class="attr">#[skip]
+    #[serde(skip)]
+    </span>runtime_data: <span class="prelude-ty">Option</span>&lt;String&gt;,
+}
+
+<span class="kw">fn </span>main() -&gt; gonfig::Result&lt;()&gt; {
+    std::env::set_var(<span class="string">"APP_DATABASE_URL"</span>, <span class="string">"postgres://localhost/myapp"</span>);
+    std::env::set_var(<span class="string">"APP_PORT"</span>, <span class="string">"8080"</span>);
+     
+    <span class="kw">let </span>config = Config::from_gonfig()<span class="question-mark">?</span>;
+    <span class="macro">println!</span>(<span class="string">"Database: {}"</span>, config.database_url);
+    <span class="macro">println!</span>(<span class="string">"Port: {}"</span>, config.port);
+    <span class="prelude-val">Ok</span>(())
+}</code></pre></div><h4 id="using-configbuilder-for-advanced-configuration"><a class="doc-anchor" href="#using-configbuilder-for-advanced-configuration">§</a>Using ConfigBuilder for Advanced Configuration</h4>
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>gonfig::{ConfigBuilder, MergeStrategy};
+<span class="kw">use </span>serde::Deserialize;
+
+<span class="attr">#[derive(Debug, Deserialize)]
+</span><span class="kw">struct </span>AppConfig {
+    name: String,
+    port: u16,
+    debug: bool,
+}
+
+<span class="kw">fn </span>main() -&gt; gonfig::Result&lt;()&gt; {
+    <span class="kw">let </span>config: AppConfig = ConfigBuilder::new()
+        .with_merge_strategy(MergeStrategy::Deep)
+        .with_env(<span class="string">"APP"</span>)
+        .with_file(<span class="string">"config.json"</span>)<span class="question-mark">?
+        </span>.with_cli()
+        .build()<span class="question-mark">?</span>;
+     
+    <span class="macro">println!</span>(<span class="string">"Loaded configuration: {:?}"</span>, config);
+    <span class="prelude-val">Ok</span>(())
+}</code></pre></div><h3 id="configuration-sources"><a class="doc-anchor" href="#configuration-sources">§</a>Configuration Sources</h3><h4 id="environment-variables"><a class="doc-anchor" href="#environment-variables">§</a>Environment Variables</h4>
+<p>Environment variables are automatically mapped to struct fields using configurable prefixes:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>gonfig::{Environment, ConfigBuilder};
+<span class="kw">use </span>serde::Deserialize;
+
+<span class="attr">#[derive(Deserialize)]
+</span><span class="kw">struct </span>Config {
+    database_url: String,
+    port: u16,
+}
+
+<span class="kw">fn </span>main() -&gt; gonfig::Result&lt;()&gt; {
+    std::env::set_var(<span class="string">"MYAPP_DATABASE_URL"</span>, <span class="string">"postgres://localhost/db"</span>);
+    std::env::set_var(<span class="string">"MYAPP_PORT"</span>, <span class="string">"3000"</span>);
+
+    <span class="kw">let </span>config: Config = ConfigBuilder::new()
+        .with_env(<span class="string">"MYAPP"</span>)
+        .build()<span class="question-mark">?</span>;
+    <span class="prelude-val">Ok</span>(())
+}</code></pre></div><h4 id="configuration-files"><a class="doc-anchor" href="#configuration-files">§</a>Configuration Files</h4>
+<p>Support for JSON, YAML, and TOML configuration files:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>gonfig::{ConfigBuilder, ConfigFormat};
+<span class="kw">use </span>serde::Deserialize;
+
+<span class="attr">#[derive(Deserialize)]
+</span><span class="kw">struct </span>Config {
+    database: DatabaseConfig,
+    server: ServerConfig,
+}
+
+<span class="attr">#[derive(Deserialize)]
+</span><span class="kw">struct </span>DatabaseConfig {
+    url: String,
+    pool_size: u32,
+}
+
+<span class="attr">#[derive(Deserialize)]
+</span><span class="kw">struct </span>ServerConfig {
+    host: String,
+    port: u16,
+}
+
+<span class="kw">fn </span>main() -&gt; gonfig::Result&lt;()&gt; {
+    <span class="kw">let </span>config: Config = ConfigBuilder::new()
+        .with_file(<span class="string">"app.yaml"</span>)<span class="question-mark">?
+        </span>.build()<span class="question-mark">?</span>;
+    <span class="prelude-val">Ok</span>(())
+}</code></pre></div><h4 id="cli-arguments"><a class="doc-anchor" href="#cli-arguments">§</a>CLI Arguments</h4>
+<p>Integrate with clap for command-line argument parsing:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>gonfig::{ConfigBuilder, Cli};
+<span class="kw">use </span>serde::Deserialize;
+<span class="kw">use </span>clap::Parser;
+
+<span class="attr">#[derive(Parser, Deserialize)]
+</span><span class="kw">struct </span>Config {
+    <span class="attr">#[arg(long, env = <span class="string">"DATABASE_URL"</span>)]
+    </span>database_url: String,
+     
+    <span class="attr">#[arg(short, long, default_value = <span class="string">"8080"</span>)]
+    </span>port: u16,
+}
+
+<span class="kw">fn </span>main() -&gt; gonfig::Result&lt;()&gt; {
+    <span class="kw">let </span>config: Config = ConfigBuilder::new()
+        .with_cli()
+        .build()<span class="question-mark">?</span>;
+    <span class="prelude-val">Ok</span>(())
+}</code></pre></div><h3 id="derive-attributes"><a class="doc-anchor" href="#derive-attributes">§</a>Derive Attributes</h3><h4 id="struct-level-attributes"><a class="doc-anchor" href="#struct-level-attributes">§</a>Struct-level attributes:</h4>
+<ul>
+<li><code>#[Gonfig(env_prefix = "PREFIX")]</code> - Set environment variable prefix</li>
+<li><code>#[Gonfig(allow_cli)]</code> - Enable CLI argument support</li>
+<li><code>#[Gonfig(allow_config)]</code> - Enable config file support</li>
+</ul>
+<h4 id="field-level-attributes"><a class="doc-anchor" href="#field-level-attributes">§</a>Field-level attributes:</h4>
+<ul>
+<li><code>#[gonfig(env_name = "CUSTOM_NAME")]</code> - Override environment variable name</li>
+<li><code>#[gonfig(cli_name = "custom-name")]</code> - Override CLI argument name</li>
+<li><code>#[skip]</code> or <code>#[skip_gonfig]</code> - Skip this field from all configuration sources</li>
+</ul>
+<h3 id="environment-variable-naming"><a class="doc-anchor" href="#environment-variable-naming">§</a>Environment Variable Naming</h3>
+<p>Environment variables follow a consistent hierarchical pattern:</p>
+<ul>
+<li><strong>With prefix</strong>: <code>{PREFIX}_{STRUCT_NAME}_{FIELD_NAME}</code>
+<ul>
+<li>Example: prefix <code>APP</code>, struct <code>Config</code>, field <code>database_url</code> → <code>APP_CONFIG_DATABASE_URL</code></li>
+</ul>
+</li>
+<li><strong>Without prefix</strong>: <code>{STRUCT_NAME}_{FIELD_NAME}</code>
+<ul>
+<li>Example: struct <code>Config</code>, field <code>database_url</code> → <code>CONFIG_DATABASE_URL</code></li>
+</ul>
+</li>
+<li><strong>With field override</strong>: Uses the exact override value
+<ul>
+<li>Example: <code>#[gonfig(env_name = "DB_URL")]</code> → <code>DB_URL</code></li>
+</ul>
+</li>
+<li><strong>Nested structs</strong>: Each level adds to the path
+<ul>
+<li>Example: <code>APP_PARENT_CHILD_FIELD</code></li>
+</ul>
+</li>
+</ul>
+</div></details><h2 id="reexports" class="section-header">Re-exports<a href="#reexports" class="anchor">§</a></h2><dl class="item-table reexports"><dt id="reexport.ConfigBuilder"><code>pub use builder::<a class="struct" href="builder/struct.ConfigBuilder.html" title="struct gonfig::builder::ConfigBuilder">ConfigBuilder</a>;</code></dt><dt id="reexport.Cli"><code>pub use cli::<a class="struct" href="cli/struct.Cli.html" title="struct gonfig::cli::Cli">Cli</a>;</code></dt><dt id="reexport.Config"><code>pub use config::<a class="struct" href="config/struct.Config.html" title="struct gonfig::config::Config">Config</a>;</code></dt><dt id="reexport.ConfigFormat"><code>pub use config::<a class="enum" href="config/enum.ConfigFormat.html" title="enum gonfig::config::ConfigFormat">ConfigFormat</a>;</code></dt><dt id="reexport.Environment"><code>pub use environment::<a class="struct" href="environment/struct.Environment.html" title="struct gonfig::environment::Environment">Environment</a>;</code></dt><dt id="reexport.Error"><code>pub use error::<a class="enum" href="error/enum.Error.html" title="enum gonfig::error::Error">Error</a>;</code></dt><dt id="reexport.Result"><code>pub use error::<a class="type" href="error/type.Result.html" title="type gonfig::error::Result">Result</a>;</code></dt><dt id="reexport.MergeStrategy"><code>pub use merge::<a class="enum" href="merge/enum.MergeStrategy.html" title="enum gonfig::merge::MergeStrategy">MergeStrategy</a>;</code></dt><dt id="reexport.ConfigSource"><code>pub use source::<a class="trait" href="source/trait.ConfigSource.html" title="trait gonfig::source::ConfigSource">ConfigSource</a>;</code></dt><dt id="reexport.Source"><code>pub use source::<a class="enum" href="source/enum.Source.html" title="enum gonfig::source::Source">Source</a>;</code></dt></dl><h2 id="modules" class="section-header">Modules<a href="#modules" class="anchor">§</a></h2><dl class="item-table"><dt><a class="mod" href="builder/index.html" title="mod gonfig::builder">builder</a></dt><dd>Configuration builder for assembling multiple configuration sources.</dd><dt><a class="mod" href="cli/index.html" title="mod gonfig::cli">cli</a></dt><dd>Command-line interface integration using clap.</dd><dt><a class="mod" href="config/index.html" title="mod gonfig::config">config</a></dt><dd>Configuration file parsing and handling.</dd><dt><a class="mod" href="environment/index.html" title="mod gonfig::environment">environment</a></dt><dd>Environment variable configuration source.</dd><dt><a class="mod" href="error/index.html" title="mod gonfig::error">error</a></dt><dd>Error types and result aliases for configuration operations.</dd><dt><a class="mod" href="merge/index.html" title="mod gonfig::merge">merge</a></dt><dd>Configuration merging strategies and utilities.</dd><dt><a class="mod" href="source/index.html" title="mod gonfig::source">source</a></dt><dd>Core traits and types for configuration sources.</dd></dl><h2 id="structs" class="section-header">Structs<a href="#structs" class="anchor">§</a></h2><dl class="item-table"><dt><a class="struct" href="struct.Prefix.html" title="struct gonfig::Prefix">Prefix</a></dt><dd>A configuration prefix used for environment variables</dd></dl><h2 id="derives" class="section-header">Derive Macros<a href="#derives" class="anchor">§</a></h2><dl class="item-table"><dt><a class="derive" href="derive.Gonfig.html" title="derive gonfig::Gonfig">Gonfig</a></dt><dd>Derive macro for the <code>Gonfig</code> trait, enabling declarative configuration management.</dd></dl><script type="text/json" id="notable-traits-data">{"IntoIter<T>":"<h3>Notable traits for <code><a class=\"struct\" href=\"https://doc.rust-lang.org/1.101.0/core/result/struct.IntoIter.html\" title=\"struct core::result::IntoIter\">IntoIter</a>&lt;T&gt;</code></h3><pre><code><div class=\"where\">impl&lt;T&gt; <a class=\"trait\" href=\"https://doc.rust-lang.org/1.101.0/core/iter/traits/iterator/trait.Iterator.html\" title=\"trait core::iter::traits::iterator::Iterator\">Iterator</a> for <a class=\"struct\" href=\"https://doc.rust-lang.org/1.101.0/core/result/struct.IntoIter.html\" title=\"struct core::result::IntoIter\">IntoIter</a>&lt;T&gt;</div><div class=\"where\">    type <a href=\"https://doc.rust-lang.org/1.101.0/core/iter/traits/iterator/trait.Iterator.html#associatedtype.Item\" class=\"associatedtype\">Item</a> = T;</div></code></pre>","Iter<'_, T>":"<h3>Notable traits for <code><a class=\"struct\" href=\"https://doc.rust-lang.org/1.101.0/core/result/struct.Iter.html\" title=\"struct core::result::Iter\">Iter</a>&lt;'a, T&gt;</code></h3><pre><code><div class=\"where\">impl&lt;'a, T&gt; <a class=\"trait\" href=\"https://doc.rust-lang.org/1.101.0/core/iter/traits/iterator/trait.Iterator.html\" title=\"trait core::iter::traits::iterator::Iterator\">Iterator</a> for <a class=\"struct\" href=\"https://doc.rust-lang.org/1.101.0/core/result/struct.Iter.html\" title=\"struct core::result::Iter\">Iter</a>&lt;'a, T&gt;</div><div class=\"where\">    type <a href=\"https://doc.rust-lang.org/1.101.0/core/iter/traits/iterator/trait.Iterator.html#associatedtype.Item\" class=\"associatedtype\">Item</a> = <a class=\"primitive\" href=\"https://doc.rust-lang.org/1.101.0/std/primitive.reference.html\">&amp;'a T</a>;</div></code></pre>","IterMut<'_, T>":"<h3>Notable traits for <code><a class=\"struct\" href=\"https://doc.rust-lang.org/1.101.0/core/result/struct.IterMut.html\" title=\"struct core::result::IterMut\">IterMut</a>&lt;'a, T&gt;</code></h3><pre><code><div class=\"where\">impl&lt;'a, T&gt; <a class=\"trait\" href=\"https://doc.rust-lang.org/1.101.0/core/iter/traits/iterator/trait.Iterator.html\" title=\"trait core::iter::traits::iterator::Iterator\">Iterator</a> for <a class=\"struct\" href=\"https://doc.rust-lang.org/1.101.0/core/result/struct.IterMut.html\" title=\"struct core::result::IterMut\">IterMut</a>&lt;'a, T&gt;</div><div class=\"where\">    type <a href=\"https://doc.rust-lang.org/1.101.0/core/iter/traits/iterator/trait.Iterator.html#associatedtype.Item\" class=\"associatedtype\">Item</a> = <a class=\"primitive\" href=\"https://doc.rust-lang.org/1.101.0/std/primitive.reference.html\">&amp;'a mut T</a>;</div></code></pre>"}</script></section></div></main></body></html>

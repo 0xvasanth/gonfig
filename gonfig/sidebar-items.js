@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"derive":["Gonfig"],"mod":["builder","cli","config","environment","error","merge","source"],"struct":["Prefix"]};
